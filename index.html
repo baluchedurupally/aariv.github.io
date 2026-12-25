@@ -30,6 +30,11 @@
     .nav-item { transition: all .3s ease; }
     .nav-item:hover { transform: scale(1.1); }
     .section { scroll-margin-top: 80px; }
+    /* Birthday banner */
+    .confetti { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:5; }
+    .confetti i { position:absolute; top:-20px; width:9px; height:14px; border-radius:2px; opacity:0; animation: confetti-fall 6s linear infinite; }
+    @keyframes confetti-fall { 0%{transform:translateY(0) rotate(0); opacity:1} 100%{transform:translateY(95vh) rotate(540deg); opacity:0} }
+    @media (prefers-reduced-motion: reduce) { .confetti { display:none; } .cloud, .star, .animate-bounce { animation:none; } }
     /* Milestone header strip */
     .milestone-header {
     height: 3.5rem;
@@ -63,7 +68,7 @@
         <a href="#guestbook" class="nav-item title-font text-pink-400 hover:text-pink-600">Guestbook</a>
       </div>
 
-      <button class="md:hidden text-gray-600 focus:outline-none" id="menu-toggle">
+      <button class="md:hidden text-gray-600 focus:outline-none" id="menu-toggle" aria-label="Open menu">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
         </svg>
@@ -84,6 +89,8 @@
 
   <!-- Home Section -->
   <section id="home" class="section min-h-screen pt-24 pb-16 relative overflow-hidden">
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
+
     <!-- Decorative elements -->
     <div class="cloud text-blue-200" style="top: 15%; left: 5%;">
       <svg class="w-24 h-16" viewBox="0 0 100 60" fill="currentColor">
@@ -108,14 +115,19 @@
 
     <div class="container mx-auto px-4 relative z-10">
       <div class="flex flex-col items-center justify-center">
+        <!-- Birthday banner: hides itself after January 2027 -->
+        <div id="birthdayBanner" class="bg-white rounded-full shadow-md px-6 py-3 mb-8 text-center">
+          <span class="title-font text-2xl text-pink-500">🎂 Hooray, I'm 2! 🎈</span>
+        </div>
+
         <!-- ✅ baby-blue ring by default -->
         <div id="heroProfileRing" class="w-64 h-64 md:w-80 md:h-80 rounded-full overflow-hidden border-8 border-blue-200 shadow-lg mb-8">
-          <img id="heroProfileImage" src="assets/profile.png" alt="Baby Aariv Mahadev photo" class="w-full h-full object-cover" />
+          <img id="heroProfileImage" src="/assets/profile.png?v=2" alt="Aariv smiling in a navy jacket and bow tie" class="w-full h-full object-cover" />
         </div>
 
         <h1 id="heroTitle" class="title-font text-4xl md:text-5xl text-center text-purple-600 mb-4">Hi, I'm Aariv Mahadev!</h1>
         <p id="heroSubtitle" class="text-xl text-center text-gray-600 max-w-lg">
-          Welcome to my little corner of the internet where my parents share my journey through babyhood!
+          Welcome to my little corner of the internet where my parents share my big toddler adventures!
         </p>
 
         <div class="mt-12 flex flex-wrap justify-center gap-4">
@@ -123,7 +135,7 @@
             <svg class="w-5 h-5 text-pink-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
               <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"></path>
             </svg>
-            <span id="heroAgeChip" class="text-pink-700">4 months old</span>
+            <span id="heroAgeChip" class="text-pink-700">2 years old</span>
           </div>
 
           <div class="bg-blue-100 rounded-full px-6 py-3 flex items-center">
@@ -151,9 +163,7 @@
     </div>
   </section>
 
-  <!-- About / My Story So Far (UNCHANGED from your provided HTML) -->
-  <!-- ✅ Keep your existing About section exactly as-is below -->
-  <!-- ... keep your About section here ... -->
+  <!-- About / My Story So Far -->
    <section id="about" class="section py-16 bg-blue-50 relative">
         <div class="container mx-auto px-4">
             <h2 class="title-font text-4xl text-center text-blue-600 mb-12">My Story So Far</h2>
@@ -172,12 +182,11 @@
                 <div class="md:col-span-3 bg-white p-6 rounded-xl shadow-md">
                 <h3 class="title-font text-2xl text-blue-500 mb-2">My Grand Entrance</h3>
                 <p class="text-gray-700 mb-4">
-                    I was born on December 25, 2024, at Overlake Medical Hospital, weighing a perfect 3600 grams!
+                    I was born in December 2024, weighing a perfect 3600 grams!
                 </p>
                 <div class="flex flex-wrap gap-3">
                     <div class="bg-pink-100 px-3 py-1 rounded-full text-pink-700 text-sm">7 lbs 15 oz</div>
                     <div class="bg-blue-100 px-3 py-1 rounded-full text-blue-700 text-sm">20.4 inches long</div>
-                    <div class="bg-purple-100 px-3 py-1 rounded-full text-purple-700 text-sm">12:45 AM</div>
                 </div>
                 </div>
             </div>
@@ -203,8 +212,40 @@
                 </div>
             </div>
 
+            <!-- Look Back -->
+            <div class="timeline-item relative pl-12 md:pl-0 md:grid md:grid-cols-5 md:gap-8 mb-16">
+                <div class="md:col-span-2 md:text-right mb-4 md:mb-0">
+                <div class="bg-yellow-200 inline-block px-4 py-2 rounded-lg text-yellow-800 font-bold">
+                    Look Back
+                </div>
+                </div>
+                <div class="md:col-span-3 bg-white p-6 rounded-xl shadow-md">
+                <h3 class="title-font text-2xl text-yellow-500 mb-2">When I Was Smaller</h3>
+                <ul class="space-y-3 text-gray-700">
+                    <li class="flex items-start">
+                    <svg class="w-5 h-5 text-yellow-500 mr-2 mt-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span>I took my first confident steps and tried to walk faster every day 🚶‍♂️</span>
+                    </li>
+                    <li class="flex items-start">
+                    <svg class="w-5 h-5 text-yellow-500 mr-2 mt-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span>I loved clapping, waving “bye-bye,” and copying the sounds I heard 👋</span>
+                    </li>
+                    <li class="flex items-start">
+                    <svg class="w-5 h-5 text-yellow-500 mr-2 mt-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span>I figured out how to open drawers and doors all on my own 🚪</span>
+                    </li>
+                </ul>
+                </div>
+            </div>
+
             <!-- Fun Facts -->
-            <div class="timeline-item relative pl-12 md:pl-0 md:grid md:grid-cols-5 md:gap-8">
+            <div class="timeline-item relative pl-12 md:pl-0 md:grid md:grid-cols-5 md:gap-8 mb-16">
                 <div class="md:col-span-2 md:text-right mb-4 md:mb-0">
                 <div class="bg-green-200 inline-block px-4 py-2 rounded-lg text-green-800 font-bold">
                     Fun Facts
@@ -223,7 +264,7 @@
                     <svg class="w-5 h-5 text-green-500 mr-2 mt-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
                     </svg>
-                    <span>My favorite toys now include my plush elephant Picaboo and anything I can push, stack, or explore 🧸</span>
+                    <span>My plush elephant Picaboo is a favorite, along with anything I can push, stack, or explore 🧸</span>
                     </li>
                     <li class="flex items-start">
                     <svg class="w-5 h-5 text-green-500 mr-2 mt-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
@@ -235,27 +276,24 @@
                     <svg class="w-5 h-5 text-green-500 mr-2 mt-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
                     </svg>
-                    <span>I’m taking confident steps and trying to walk faster every day — the world feels exciting at my height 🚶‍♂️</span>
-                    </li>
-                    <li class="flex items-start">
-                    <svg class="w-5 h-5 text-green-500 mr-2 mt-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
-                    </svg>
-                    <span>I enjoy clapping, waving “bye-bye,” and copying sounds I hear</span>
-                    </li>
-                    <li class="flex items-start">
-                    <svg class="w-5 h-5 text-green-500 mr-2 mt-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
-                    </svg>
-                    <span>I’m already opening drawers, doors, and discovering new things all on my own</span>
-                    </li>
-                    <li class="flex items-start">
-                    <svg class="w-5 h-5 text-green-500 mr-2 mt-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
-                    </svg>
                     <span>I know exactly how to grab attention with my expressions, giggles, and happy squeals 💙</span>
                     </li>
                 </ul>
+                </div>
+            </div>
+
+            <!-- December 2026 -->
+            <div class="timeline-item relative pl-12 md:pl-0 md:grid md:grid-cols-5 md:gap-8">
+                <div class="md:col-span-2 md:text-right mb-4 md:mb-0">
+                <div class="bg-pink-200 inline-block px-4 py-2 rounded-lg text-pink-800 font-bold">
+                    December 2026
+                </div>
+                </div>
+                <div class="md:col-span-3 bg-white p-6 rounded-xl shadow-md">
+                <h3 class="title-font text-2xl text-pink-500 mb-2">I Turned Two!</h3>
+                <p class="text-gray-700">
+                    Two whole years of giggles, cuddles, and discoveries. Thank you to everyone who has been part of my story so far! 🎂
+                </p>
                 </div>
             </div>
 
@@ -278,21 +316,19 @@
     <div class="container mx-auto px-4">
       <h2 class="title-font text-4xl text-center text-yellow-600 mb-12">My Photo Gallery</h2>
 
-      <!-- Optional tabs (UI only) -->
+      <!-- Tabs: filtering happens in app.js -->
       <div class="max-w-4xl mx-auto mb-8">
         <div class="flex flex-wrap justify-center gap-2 md:gap-4">
-          <button class="gallery-tab bg-yellow-500 text-white px-4 py-2 rounded-full font-bold">All Photos</button>
-          <button class="gallery-tab bg-white text-yellow-600 px-4 py-2 rounded-full font-bold hover:bg-yellow-100">Month 1</button>
-          <button class="gallery-tab bg-white text-yellow-600 px-4 py-2 rounded-full font-bold hover:bg-yellow-100">Month 2</button>
-          <button class="gallery-tab bg-white text-yellow-600 px-4 py-2 rounded-full font-bold hover:bg-yellow-100">Month 3</button>
-          <button class="gallery-tab bg-white text-yellow-600 px-4 py-2 rounded-full font-bold hover:bg-yellow-100">Month 4</button>
-          <button class="gallery-tab bg-white text-yellow-600 px-4 py-2 rounded-full font-bold hover:bg-yellow-100">Special Events</button>
+          <button data-range="all" class="gallery-tab bg-yellow-500 text-white px-4 py-2 rounded-full font-bold">All Photos</button>
+          <button data-range="year1" class="gallery-tab bg-white text-yellow-600 px-4 py-2 rounded-full font-bold hover:bg-yellow-100">My First Year</button>
+          <button data-range="year2" class="gallery-tab bg-white text-yellow-600 px-4 py-2 rounded-full font-bold hover:bg-yellow-100">My Second Year</button>
         </div>
       </div>
 
       <div id="galleryLocked" class="text-center text-gray-600 mb-6 hidden">🔒 Gallery is invite-only. Please login.</div>
 
       <!-- ✅ app.js renders photos here -->
+      <div id="galleryEmpty" class="text-center text-gray-600 hidden"></div>
       <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
 
       <!-- ✅ Load More only when more photos exist -->
@@ -310,16 +346,34 @@
       <h2 class="title-font text-4xl text-center text-red-600 mb-12">My Journal</h2>
 
       <div id="journalLocked" class="text-center text-gray-600 mb-6 hidden">🔒 Journal is invite-only. Please login.</div>
+      <p class="text-center"><a id="familyLogin" href="/login.html" class="text-red-600 underline font-bold">Family login</a></p>
 
       <div id="journalList" class="max-w-4xl mx-auto"></div>
     </div>
   </section>
 
-  <!-- Guestbook (keep your existing markup as-is) -->
-  <!-- ... keep your Guestbook section here ... -->
+  <!-- Guestbook -->
+  <section id="guestbook" class="section py-16 bg-pink-50">
+    <div class="container mx-auto px-4">
+      <h2 class="title-font text-4xl text-center text-pink-600 mb-12">My Guestbook</h2>
+      <div class="max-w-4xl mx-auto">
+        <div id="guestbookEmpty" class="text-center text-gray-600 mb-6 hidden">Be the first to leave me a message!</div>
+        <div id="guestbookMessages" class="space-y-4 mb-8"></div>
+        <form id="guestbook-form" class="bg-white rounded-xl shadow-md p-6 space-y-4 hidden">
+          <label for="name" class="block font-bold text-gray-700 mb-2">Your name</label>
+          <input id="name" maxlength="80" placeholder="Your name" required class="w-full px-4 py-3 rounded-lg border border-gray-300" />
+          <label for="relation" class="block font-bold text-gray-700 mb-2">How do you know me?</label>
+          <input id="relation" maxlength="80" placeholder="Aunt, friend, neighbor…" required class="w-full px-4 py-3 rounded-lg border border-gray-300" />
+          <label for="message" class="block font-bold text-gray-700 mb-2">Your message</label>
+          <textarea id="message" rows="4" maxlength="1000" placeholder="Write something sweet" required class="w-full px-4 py-3 rounded-lg border border-gray-300"></textarea>
+          <button type="submit" class="bg-pink-500 text-white font-bold py-3 px-6 rounded-full shadow-lg">Send message</button>
+          <p class="text-sm text-gray-500">My parents read every message before it appears here.</p>
+        </form>
+      </div>
+    </div>
+  </section>
 
-  <!-- Footer (keep your existing footer as-is) -->
-  <!-- ... keep your Footer here ... -->
+  <!-- Footer -->
   <footer class="bg-purple-100 py-10">
         <div class="container mx-auto px-4">
             <div class="flex flex-col md:flex-row justify-between items-center">
@@ -329,30 +383,19 @@
                 </div>
                 
                 <div class="flex space-x-4">
-                    <a href="#" class="bg-white p-2 rounded-full text-purple-500 hover:text-purple-700 hover:shadow-md transition-all">
-                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z"></path>
-                        </svg>
-                    </a>
-                    <a href="https://www.instagram.com/aariv.mahadev/" class="bg-white p-2 rounded-full text-pink-500 hover:text-pink-700 hover:shadow-md transition-all">
+                    <a href="https://www.instagram.com/aariv.mahadev/" aria-label="Instagram" class="bg-white p-2 rounded-full text-pink-500 hover:text-pink-700 hover:shadow-md transition-all">
                         <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M12.315 2c2.43 0 2.784.013 3.808.06 1.064.049 1.791.218 2.427.465a4.902 4.902 0 011.772 1.153 4.902 4.902 0 011.153 1.772c.247.636.416 1.363.465 2.427.048 1.067.06 1.407.06 4.123v.08c0 2.643-.012 2.987-.06 4.043-.049 1.064-.218 1.791-.465 2.427a4.902 4.902 0 01-1.153 1.772 4.902 4.902 0 01-1.772 1.153c-.636.247-1.363.416-2.427.465-1.067.048-1.407.06-4.123.06h-.08c-2.643 0-2.987-.012-4.043-.06-1.064-.049-1.791-.218-2.427-.465a4.902 4.902 0 01-1.772-1.153 4.902 4.902 0 01-1.153-1.772c-.247-.636-.416-1.363-.465-2.427-.047-1.024-.06-1.379-.06-3.808v-.63c0-2.43.013-2.784.06-3.808.049-1.064.218-1.791.465-2.427a4.902 4.902 0 011.153-1.772A4.902 4.902 0 015.45 2.525c.636-.247 1.363-.416 2.427-.465C8.901 2.013 9.256 2 11.685 2h.63zm-.081 1.802h-.468c-2.456 0-2.784.011-3.807.058-.975.045-1.504.207-1.857.344-.467.182-.8.398-1.15.748-.35.35-.566.683-.748 1.15-.137.353-.3.882-.344 1.857-.047 1.023-.058 1.351-.058 3.807v.468c0 2.456.011 2.784.058 3.807.045.975.207 1.504.344 1.857.182.466.399.8.748 1.15.35.35.683.566 1.15.748.353.137.882.3 1.857.344 1.054.048 1.37.058 4.041.058h.08c2.597 0 2.917-.01 3.96-.058.976-.045 1.505-.207 1.858-.344.466-.182.8-.398 1.15-.748.35-.35.566-.683.748-1.15.137-.353.3-.882.344-1.857.048-1.055.058-1.37.058-4.041v-.08c0-2.597-.01-2.917-.058-3.96-.045-.976-.207-1.505-.344-1.858a3.097 3.097 0 00-.748-1.15 3.098 3.098 0 00-1.15-.748c-.353-.137-.882-.3-1.857-.344-1.023-.047-1.351-.058-3.807-.058zM12 6.865a5.135 5.135 0 110 10.27 5.135 5.135 0 010-10.27zm0 1.802a3.333 3.333 0 100 6.666 3.333 3.333 0 000-6.666zm5.338-3.205a1.2 1.2 0 110 2.4 1.2 1.2 0 010-2.4z"></path>
-                        </svg>
-                    </a>
-                    <a href="#" class="bg-white p-2 rounded-full text-blue-500 hover:text-blue-700 hover:shadow-md transition-all">
-                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M8.29 20.251c7.547 0 11.675-6.253 11.675-11.675 0-.178 0-.355-.012-.53A8.348 8.348 0 0022 5.92a8.19 8.19 0 01-2.357.646 4.118 4.118 0 001.804-2.27 8.224 8.224 0 01-2.605.996 4.107 4.107 0 00-6.993 3.743 11.65 11.65 0 01-8.457-4.287 4.106 4.106 0 001.27 5.477A4.072 4.072 0 012.8 9.713v.052a4.105 4.105 0 003.292 4.022 4.095 4.095 0 01-1.853.07 4.108 4.108 0 003.834 2.85A8.233 8.233 0 012 18.407a11.616 11.616 0 006.29 1.84"></path>
                         </svg>
                     </a>
                 </div>
             </div>
             
             <div class="border-t border-purple-200 mt-8 pt-8 text-center">
-                <p class="text-gray-600">&copy; 2025 Aariv's Little World. Created with love by Mom & Dad.</p>
+                <p class="text-gray-600">&copy; 2025–<span id="footerYear">2026</span> Aariv's Little World. Created with love by Mom & Dad.</p>
                 <div class="mt-4 flex justify-center space-x-4">
-                    <a href="#" class="text-purple-500 hover:text-purple-700">Privacy Policy</a>
-                    <a href="#" class="text-purple-500 hover:text-purple-700">Contact</a>
-                    <a href="#" class="text-purple-500 hover:text-purple-700">Share</a>
+                    <a href="/login.html" class="text-purple-500 hover:text-purple-700">Family login</a>
+                    <button type="button" id="shareBtn" class="text-purple-500 hover:text-purple-700">Share</button>
                 </div>
             </div>
         </div>
@@ -367,6 +410,41 @@
 
   <!-- ✅ UI-only JS (no milestones logic here) -->
   <script>
+    // Age, birthday banner and footer year (works without the database)
+    (() => {
+      const now = new Date();
+      const years = now.getFullYear() - 2024 - (now.getMonth() < 11 ? 1 : 0);
+      document.getElementById('heroAgeChip').textContent = `${years} years old`;
+      document.getElementById('footerYear').textContent = now.getFullYear();
+
+      const confetti = document.getElementById('confetti');
+      if (now >= new Date(2027, 1, 1)) {
+        document.getElementById('birthdayBanner').classList.add('hidden');
+        return;
+      }
+      const colors = ['#f472b6', '#60a5fa', '#facc15', '#4ade80', '#a78bfa'];
+      for (let i = 0; i < 28; i++) {
+        const bit = document.createElement('i');
+        bit.style.left = `${Math.random() * 100}%`;
+        bit.style.background = colors[i % colors.length];
+        bit.style.animationDelay = `${Math.random() * 6}s`;
+        confetti.appendChild(bit);
+      }
+    })();
+
+    // Share button
+    document.getElementById('shareBtn').addEventListener('click', async (e) => {
+      const url = location.origin + '/';
+      const btn = e.currentTarget;
+      try {
+        if (navigator.share) return await navigator.share({ title: document.title, url });
+        await navigator.clipboard.writeText(url);
+        btn.textContent = 'Link copied!';
+      } catch (err) {
+        if (err.name !== 'AbortError') btn.textContent = url;
+      }
+    });
+
     // Mobile menu toggle
     const menuToggle = document.getElementById('menu-toggle');
     const mobileMenu = document.getElementById('mobile-menu');
@@ -460,6 +538,6 @@
         </div>
     </div>
     <!-- ✅ Only ONE data loader -->
-  <script src="/js/app.js"></script>
+  <script src="/js/app.js?v=2"></script>
 </body>
 </html>

@@ -21,14 +21,23 @@
     return (tmp.textContent || tmp.innerText || "").trim();
   };
 
+  // Calendar dates are stored as UTC midnight, so show them in UTC
+  const formatDay = (d) => d ? new Date(d).toLocaleDateString(undefined, { timeZone: "UTC" }) : "";
+
+  // Never leave the page waiting forever if the database is unreachable
+  const withTimeout = (query, ms = 10000) => Promise.race([
+    Promise.resolve(query),
+    new Promise((resolve) => setTimeout(() => resolve({ data: null, count: null, error: { message: "Request timed out" } }), ms))
+  ]).catch((e) => ({ data: null, count: null, error: { message: e?.message || "Request failed" } }));
+
   // --- Invite-only helper ---
   async function isMemberOrAdmin(userId) {
     // admin?
-    const { data: admin, error: adminErr } = await sb
+    const { data: admin, error: adminErr } = await withTimeout(sb
       .from("admins")
       .select("user_id")
       .eq("user_id", userId)
-      .maybeSingle();
+      .maybeSingle());
 
     if (adminErr) {
       console.error("Admin check failed:", adminErr);
@@ -37,11 +46,11 @@
     if (admin) return true;
 
     // member?
-    const { data: member, error: memberErr } = await sb
+    const { data: member, error: memberErr } = await withTimeout(sb
       .from("members")
       .select("user_id")
       .eq("user_id", userId)
-      .maybeSingle();
+      .maybeSingle());
 
     if (memberErr) {
       console.error("Member check failed:", memberErr);
@@ -52,14 +61,14 @@
 
   // --- Handle magic-link redirect hash cleanly ---
   try {
-    await sb.auth.getSession();
+    await withTimeout(sb.auth.getSession());
     if (location.hash && location.hash.includes("access_token")) {
       history.replaceState(null, "", location.pathname + location.search);
     }
   } catch {}
 
   // --- Auth state ---
-  const { data: sessionData } = await sb.auth.getSession();
+  const { data: sessionData } = await withTimeout(sb.auth.getSession());
   const session = sessionData?.session ?? null;
 
   // --- Gallery pagination state ---
@@ -67,13 +76,20 @@
   const galleryPageSize = 12;
   let galleryHasMore = false;
   let galleryIncludePrivate = false;
+  let galleryRange = "all";
+  let galleryRequest = 0;
+  const galleryRanges = {
+    year1: { to: "2026-01-01" },
+    year2: { from: "2026-01-01", to: "2027-01-01" }
+  };
 
   // =========================
   // Boot
   // =========================
-  await loadSiteSettings();
-  await loadPublicMilestones();
-  await loadApprovedGuestbook();
+  wireGuestbookForm();
+  wireGalleryTabs();
+  initGalleryLightbox();
+  await Promise.all([loadSiteSettings(), loadPublicMilestones(), loadApprovedGuestbook()]);
 
   // Gallery/journal visibility for public vs invited users
   if (!session) {
@@ -100,6 +116,7 @@
       galleryIncludePrivate = true;
       show("galleryLocked", false);
       show("journalLocked", false);
+      show("familyLogin", false);
       galleryPage = 0;
       await loadPrivateGallery({ append: false, includePrivate: true });
       await loadPrivateJournal();
@@ -112,9 +129,6 @@
     galleryPage += 1;
     await loadPrivateGallery({ append: true, includePrivate: galleryIncludePrivate });
   });
-
-  // Guestbook submit -> pending moderation
-  wireGuestbookForm();
 
   // =========================
   // UI lock/unlock
@@ -143,10 +157,10 @@
   // =========================
 
   async function loadSiteSettings() {
-    const { data, error } = await sb
+    const { data, error } = await withTimeout(sb
       .from("site_settings")
       .select("key,value")
-      .in("key", ["hero_title","hero_subtitle","profile_image_url","profile_ring_color","birth_date"]);
+      .in("key", ["hero_title","hero_subtitle","profile_image_url","profile_ring_color","birth_date"]));
 
     if (error) {
       console.warn("site_settings load warning:", error.message);
@@ -178,7 +192,8 @@
   }
 
   function formatAge(birthDateIso) {
-    const b = new Date(birthDateIso);
+    const [y, m, d] = String(birthDateIso).slice(0, 10).split("-").map(Number);
+    const b = new Date(y, m - 1, d);
     const now = new Date();
 
     let years = now.getFullYear() - b.getFullYear();
@@ -192,9 +207,10 @@
     }
     if (months < 0) { years -= 1; months += 12; }
 
-    if (years > 0) return `${years}y ${months}m ${days}d`;
-    if (months > 0) return `${months} months ${days} days`;
-    return `${days} days old`;
+    const plural = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+    if (years > 0) return `${plural(years, "year")} old`;
+    if (months > 0) return `${plural(months, "month")} old`;
+    return `${plural(days, "day")} old`;
   }
 
   // PUBLIC milestones (home page always shows curated public)
@@ -207,32 +223,32 @@
 
     grid.innerHTML = `<div class="text-gray-600">Loading milestones…</div>`;
 
-    const { data, error } = await sb
+    const { data, error } = await withTimeout(sb
       .from("milestones")
       .select("id,title,happened_on,description,tags,visibility")
       .eq("visibility", "public")
-      .order("happened_on", { ascending: true }) // oldest -> newest so recent appears last
-      .limit(12);
+      .order("happened_on", { ascending: false }) // newest 12, shown oldest -> newest
+      .limit(12));
 
     if (error) {
       console.error("Milestones load error:", error);
-      grid.innerHTML = `<div class="text-red-600">Error loading milestones: ${escapeHtml(error.message)}</div>`;
+      grid.innerHTML = `<div class="text-gray-600">My milestones are taking a nap. Please check back soon! 💤</div>`;
       return;
     }
 
     if (!data || data.length === 0) {
-      grid.innerHTML = `<div class="text-gray-600">No public milestones yet. (Set a milestone to Public in Admin)</div>`;
+      grid.innerHTML = `<div class="text-gray-600">My milestones are coming soon!</div>`;
       return;
     }
 
-    grid.innerHTML = data.map(m => `
+    grid.innerHTML = data.slice().reverse().map(m => `
       <div class="milestone-card bg-white rounded-2xl shadow-md overflow-hidden transition-all duration-300">
         <div class="h-16 flex items-center justify-center milestone-header">
           <span class="title-font text-xl milestone-header-icon">🌟</span>
         </div>
         <div class="p-6">
           <h3 class="title-font text-xl text-green-600 mb-2">${escapeHtml(m.title)}</h3>
-          <div class="text-sm text-gray-500 mb-3">${m.happened_on ? new Date(m.happened_on).toLocaleDateString() : ""}</div>
+          <div class="text-sm text-gray-500 mb-3">${formatDay(m.happened_on)}</div>
           <p class="text-gray-700 mb-3">${escapeHtml(m.description || "")}</p>
           <div class="flex flex-wrap gap-2">
             ${(m.tags || []).map(t => `<span class="bg-green-100 px-3 py-1 rounded-full text-green-700 text-xs">${escapeHtml(t)}</span>`).join("")}
@@ -245,23 +261,42 @@
   }
 
   // PRIVATE gallery (invite-only)
-  async function loadPrivateGallery({ append }) {
+  async function loadPrivateGallery({ append, includePrivate }) {
     const grid = byId("galleryGrid");
     if (!grid) return;
 
+    const request = ++galleryRequest;
     const from = galleryPage * galleryPageSize;
     const to = from + galleryPageSize - 1;
 
-    const { data, error, count } = await sb
+    let query = sb
       .from("photos")
-      .select("id,url,caption,taken_at,location,tags,is_favorite,visibility", { count: "exact" })
-      .order("taken_at", { ascending: false })
-      .range(from, to);
+      .select("id,url,caption,taken_at,location,tags,is_favorite,visibility", { count: "exact" });
+
+    // Visitors who are not invited only ever ask for public photos
+    if (!includePrivate) query = query.eq("visibility", "public");
+
+    const range = galleryRanges[galleryRange];
+    if (range?.from) query = query.gte("taken_at", range.from);
+    if (range?.to) query = query.lt("taken_at", range.to);
+
+    const { data, error, count } = await withTimeout(
+      query.order("taken_at", { ascending: false }).range(from, to)
+    );
+    if (request !== galleryRequest) return; // a newer tab was picked
 
     if (error) {
       console.error("Gallery error:", error);
+      if (append) { galleryPage -= 1; return; }
+      grid.innerHTML = "";
+      show("galleryLoadMoreWrap", false);
+      setText("galleryEmpty", "My photos are taking a nap. Please check back soon! 💤");
+      show("galleryEmpty", true);
       return;
     }
+
+    setText("galleryEmpty", "No photos here yet.");
+    show("galleryEmpty", !append && !data?.length);
 
     const html = (data || []).map(p => `
       <div class="photo-frame relative bg-white p-3 rounded-lg transform transition-transform hover:scale-105">
@@ -270,7 +305,7 @@
         </div>
         <div class="mt-2 text-center">
           <p class="text-gray-700 font-medium">${escapeHtml(p.caption || "")}</p>
-          <p class="text-xs text-gray-500">${p.taken_at ? new Date(p.taken_at).toLocaleDateString() : ""}</p>
+          <p class="text-xs text-gray-500">${formatDay(p.taken_at)}</p>
         </div>
       </div>
     `).join("");
@@ -284,6 +319,16 @@
 
     // ✅ Only show “Load more” if there are MORE photos than currently loaded
     show("galleryLoadMoreWrap", galleryHasMore && total > 0);
+  }
+
+  function wireGalleryTabs() {
+    document.querySelectorAll(".gallery-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        galleryRange = tab.dataset.range || "all";
+        galleryPage = 0;
+        loadPrivateGallery({ append: false, includePrivate: galleryIncludePrivate });
+      });
+    });
   }
 
   function initGalleryLightbox() {
@@ -388,18 +433,17 @@
       if (e.key === 'ArrowRight') next();
     });
   }
-    initGalleryLightbox();
     
   // PRIVATE journal (invite-only)
   async function loadPrivateJournal() {
     const list = byId("journalList");
     if (!list) return;
 
-    const { data, error } = await sb
+    const { data, error } = await withTimeout(sb
       .from("journal_entries")
       .select("id,title,entry_date,content_html,mood,tags,visibility,status,publish_at")
       .order("entry_date", { ascending: false })
-      .limit(10);
+      .limit(10));
 
     if (error) {
       console.error("Journal error:", error);
@@ -411,8 +455,8 @@
 
   function journalCard(j) {
     const d = new Date(j.entry_date);
-    const day = d.getDate();
-    const monthYear = d.toLocaleString(undefined, { month: "long", year: "numeric" });
+    const day = d.getUTCDate();
+    const monthYear = d.toLocaleString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
     const fullText = stripHtml(j.content_html);
     const maxPreview = 600;
     let preview = fullText;
@@ -450,17 +494,20 @@
   }
 
   async function loadApprovedGuestbook() {
-    const { data, error } = await sb
+    const { data, error } = await withTimeout(sb
       .from("guestbook_entries")
       .select("id,name,relation,message,created_at")
       .eq("status", "approved")
       .order("created_at", { ascending: false })
-      .limit(20);
+      .limit(20));
 
     if (error) {
       console.error("Guestbook error:", error);
+      setText("guestbookEmpty", "My guestbook is taking a nap. Please check back soon! 💤");
+      show("guestbookEmpty", true);
       return;
     }
+    show("guestbook-form", true);
 
     if (!data || data.length === 0) {
       show("guestbookEmpty", true);
@@ -506,9 +553,9 @@
         return;
       }
 
-      const { error } = await sb.from("guestbook_entries").insert({
+      const { error } = await withTimeout(sb.from("guestbook_entries").insert({
         name, relation, message, status: "pending"
-      });
+      }));
 
       if (error) {
         console.error(error);
